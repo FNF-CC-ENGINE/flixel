@@ -733,6 +733,9 @@ class FlxBar extends FlxSprite
 				_fillHorizontal = false;
 		}
 
+		if (range > 0)
+			updateBar();
+
 		return fillDirection;
 	}
 
@@ -768,20 +771,8 @@ class FlxBar extends FlxSprite
 	 */
 	public function updateFilledBar():Void
 	{
-		var border:Int = _hasFrontBorder ? _frontBorderSize : 0;
-
-		var innerX:Int = border;
-		var innerY:Int = border;
-		var innerW:Int = Std.int(Math.max(0, barWidth - border * 2));
-		var innerH:Int = Std.int(Math.max(0, barHeight - border * 2));
-
-		_filledBarRect.x = innerX;
-		_filledBarRect.y = innerY;
-		_filledBarRect.width = innerW;
-		_filledBarRect.height = innerH;
-
-		_filledBarPoint.x = innerX;
-		_filledBarPoint.y = innerY;
+		_filledBarRect.setTo(0, 0, barWidth, barHeight);
+		_filledBarPoint.setTo(0, 0);
 
 		var fraction:Float = (value - min) / range;
 		var percent:Float = fraction * _maxPercent;
