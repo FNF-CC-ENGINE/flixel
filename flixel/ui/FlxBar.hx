@@ -776,64 +776,72 @@ class FlxBar extends FlxSprite
 
 		var fraction:Float = (value - min) / range;
 		var percent:Float = fraction * _maxPercent;
-		var maxScale:Float = (_fillHorizontal) ? innerW : innerH;
+		var maxScale:Float = (_fillHorizontal) ? barWidth : barHeight;
 		var scaleInterval:Float = maxScale / numDivisions;
 		var interval:Float = Math.round(Std.int(fraction * maxScale / scaleInterval) * scaleInterval);
 
 		if (_fillHorizontal)
+		{
 			_filledBarRect.width = Std.int(interval);
+		}
 		else
+		{
 			_filledBarRect.height = Std.int(interval);
+		}
 
 		if (percent > 0)
 		{
 			switch (fillDirection)
 			{
 				case LEFT_TO_RIGHT, TOP_TO_BOTTOM:
-					// Already handled above
+				//	Already handled above
 
 				case BOTTOM_TO_TOP:
-					_filledBarRect.y = innerY + innerH - _filledBarRect.height;
-					_filledBarPoint.y = _filledBarRect.y;
+					_filledBarRect.y = barHeight - _filledBarRect.height;
+					_filledBarPoint.y = barHeight - _filledBarRect.height;
 
 				case RIGHT_TO_LEFT:
-					_filledBarRect.x = innerX + innerW - _filledBarRect.width;
-					_filledBarPoint.x = _filledBarRect.x;
+					_filledBarRect.x = barWidth - _filledBarRect.width;
+					_filledBarPoint.x = barWidth - _filledBarRect.width;
 
 				case HORIZONTAL_INSIDE_OUT:
-					_filledBarRect.x = innerX + Std.int((innerW / 2) - (_filledBarRect.width / 2));
-					_filledBarPoint.x = _filledBarRect.x;
+					_filledBarRect.x = Std.int((barWidth / 2) - (_filledBarRect.width / 2));
+					_filledBarPoint.x = Std.int((barWidth / 2) - (_filledBarRect.width / 2));
 
 				case HORIZONTAL_OUTSIDE_IN:
 					_filledBarRect.width = Std.int(maxScale - interval);
-					_filledBarRect.x = innerX + Std.int((innerW - _filledBarRect.width) / 2);
-					_filledBarPoint.x = _filledBarRect.x;
+					_filledBarPoint.x = Std.int((barWidth - _filledBarRect.width) / 2);
 
 				case VERTICAL_INSIDE_OUT:
-					_filledBarRect.y = innerY + Std.int((innerH / 2) - (_filledBarRect.height / 2));
-					_filledBarPoint.y = _filledBarRect.y;
+					_filledBarRect.y = Std.int((barHeight / 2) - (_filledBarRect.height / 2));
+					_filledBarPoint.y = Std.int((barHeight / 2) - (_filledBarRect.height / 2));
 
 				case VERTICAL_OUTSIDE_IN:
 					_filledBarRect.height = Std.int(maxScale - interval);
-					_filledBarRect.y = innerY + Std.int((innerH - _filledBarRect.height) / 2);
-					_filledBarPoint.y = _filledBarRect.y;
+					_filledBarPoint.y = Std.int((barHeight - _filledBarRect.height) / 2);
 			}
 
 			if (FlxG.renderBlit)
 			{
 				pixels.copyPixels(_filledBar, _filledBarRect, _filledBarPoint, null, null, true);
 			}
-			else if (frontFrames != null)
+			else
 			{
-				_filledFlxRect.copyFromFlash(_filledBarRect).round();
-
-				if (Std.int(percent) > 0)
-					_frontFrame = frontFrames.frame.clipTo(_filledFlxRect, _frontFrame);
+				if (frontFrames != null)
+				{
+					_filledFlxRect.copyFromFlash(_filledBarRect).round();
+					if (Std.int(percent) > 0)
+					{
+						_frontFrame = frontFrames.frame.clipTo(_filledFlxRect, _frontFrame);
+					}
+				}
 			}
 		}
 
 		if (FlxG.renderBlit)
+		{
 			dirty = true;
+		}
 	}
 
 	override public function update(elapsed:Float):Void
