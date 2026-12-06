@@ -33,9 +33,14 @@ class FlxGraphicsShader extends GraphicsShader
 		uniform bool hasAlpha; // true on sprite batches, false on camera filters
 		uniform bool hasColorMults;
 		uniform bool hasColorOffsets;
+		uniform bool premultiplyAlpha;
 		vec4 flixel_texture2D(sampler2D bitmap, vec2 coord)
 		{
 			vec4 color = texture2D(bitmap, coord);
+
+			if (premultiplyAlpha)
+				color.rgb *= color.a;
+			
 			if (!hasAlpha)
 				return color;
 			

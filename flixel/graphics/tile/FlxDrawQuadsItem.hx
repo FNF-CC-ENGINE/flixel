@@ -22,8 +22,6 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 {
 	static inline var VERTICES_PER_QUAD = 4;
 	
-	public var shader:Null<FlxShader> = null;
-	
 	final rects = new RectVector();
 	final transforms = new MatrixVector();
 	final colorMultipliers = new ColorMultVector();
@@ -84,21 +82,8 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 	#if !flash
 	override public function render(camera:FlxCamera):Void
 	{
-		if (rectsPosition == 0)
+		if (rects.length == 0)
 			return;
-		
-		rects.length = rectsPosition;
-		transforms.length = transformsPosition;
-		
-		#if (cpp || hl)
-		alphas.resize(alphasPosition);
-		if (colorMultipliers != null) colorMultipliers.resize(colorMultipliersPosition);
-		if (colorOffsets != null) colorOffsets.resize(colorOffsetsPosition);
-		#else
-		if (alphas.length > alphasPosition) alphas.splice(alphasPosition, alphas.length - alphasPosition);
-		if (colorMultipliers != null && colorMultipliers.length > colorMultipliersPosition) colorMultipliers.splice(colorMultipliersPosition, colorMultipliers.length - colorMultipliersPosition);
-		if (colorOffsets != null && colorOffsets.length > colorOffsetsPosition) colorOffsets.splice(colorOffsetsPosition, colorOffsets.length - colorOffsetsPosition);
-		#end
 		
 		// TODO: catch this error when the dev actually messes up, not in the draw phase
 		if (shader == null && graphics.isDestroyed)

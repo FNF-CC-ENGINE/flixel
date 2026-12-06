@@ -28,8 +28,6 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 	static inline final INDICES_PER_QUAD = 6;
 	static var point:FlxPoint = FlxPoint.get();
 	static var rect:FlxRect = FlxRect.get();
-	
-	public var shader:FlxShader;
 		
 	final colorMultipliers = new ColorMultVector();
 	final colorOffsets = new ColorOffsetVector();

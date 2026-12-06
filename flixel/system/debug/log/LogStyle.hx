@@ -13,7 +13,7 @@ import haxe.PosInfos;
 abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 {
 	@:deprecated("LogStyle.NORMAL is deprecated, use FlxG.log.styles.NORMAL, instead")
-	public static var NORMAL(get, set):LogStyle;
+	@:isVar public static var NORMAL(get, set):LogStyle;
 	static function get_NORMAL():LogStyle return cast StaticHolder.NORMAL;
 	static function set_NORMAL(style:LogStyle):LogStyle {
 		StaticHolder.NORMAL = style;
@@ -21,7 +21,7 @@ abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 	}
 	
 	@:deprecated("LogStyle.WARNING is deprecated, use FlxG.log.styles.WARNING, instead")
-	public static var WARNING(get, set):LogStyle;
+	@:isVar public static var WARNING(get, set):LogStyle;
 	static function get_WARNING():LogStyle return cast StaticHolder.WARNING;
 	static function set_WARNING(style:LogStyle):LogStyle {
 		StaticHolder.WARNING = style;
@@ -29,7 +29,7 @@ abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 	}
 	
 	@:deprecated("LogStyle.ERROR is deprecated, use FlxG.log.styles.ERROR, instead")
-	public static var ERROR(get, set):LogStyle;
+	@:isVar public static var ERROR(get, set):LogStyle;
 	static function get_ERROR():LogStyle return cast StaticHolder.ERROR;
 	static function set_ERROR(style:LogStyle):LogStyle {
 		StaticHolder.ERROR = style;
@@ -37,7 +37,7 @@ abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 	}
 	
 	@:deprecated("LogStyle.NOTICE is deprecated, use FlxG.log.styles.NOTICE, instead")
-	public static var NOTICE(get, set):LogStyle;
+	@:isVar public static var NOTICE(get, set):LogStyle;
 	static function get_NOTICE():LogStyle return cast StaticHolder.NOTICE;
 	static function set_NOTICE(style:LogStyle):LogStyle {
 		StaticHolder.NOTICE = style;
@@ -45,7 +45,7 @@ abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 	}
 	
 	@:deprecated("LogStyle.CONSOLE is deprecated, use FlxG.log.styles.CONSOLE, instead")
-	public static var CONSOLE(get, set):LogStyle;
+	@:isVar public static var CONSOLE(get, set):LogStyle;
 	static function get_CONSOLE():LogStyle return cast StaticHolder.CONSOLE;
 	static function set_CONSOLE(style:LogStyle):LogStyle {
 		StaticHolder.CONSOLE = style;
