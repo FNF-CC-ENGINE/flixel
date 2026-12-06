@@ -8,6 +8,7 @@ import flixel.system.FlxAssets.FlxSoundAsset;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxStringUtil;
 import lime.media.AudioBuffer;
+import lime.media.AudioFilter;
 import lime.media.AudioSource;
 import openfl.media.Sound;
 import openfl.utils.ByteArray;
@@ -238,6 +239,18 @@ class FlxSound extends FlxBasic
 		autoDestroy = false;
 		_pan = 0;
 	}
+
+	public function addFilter(filter:AudioFilter)
+	{
+		if (_source != null)
+			_source.addFilter(filter);
+	}
+	
+	public function removeFilter(filter:AudioFilter):Void
+	{
+		if (_source != null)
+			_source.removeFilter(filter);
+	}
 	
 	override public function destroy():Void
 	{
@@ -260,7 +273,16 @@ class FlxSound extends FlxBasic
 		}
 		
 		_buffer = null;
-		_sound = null;
+
+		if (_sound != null)
+		{
+			if (_sound.isStreaming)
+			{
+				_sound.close();
+			}
+			
+			_sound = null;
+		}
 		
 		if (fadeTween != null)
 		{
@@ -930,7 +952,7 @@ class FlxSound extends FlxBasic
 	
 	inline function get_time():Float
 	{
-		return _source != null ? _source.currentTime : 0;
+		return _queuedTime != null ? _queuedTime : (_source != null ? _source.currentTime : 0);
 	}
 	
 	function set_time(time:Float):Float
