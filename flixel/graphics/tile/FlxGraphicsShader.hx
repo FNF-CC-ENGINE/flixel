@@ -61,11 +61,6 @@ class FlxGraphicsShader extends GraphicsShader
 			
 			return color * openfl_Alphav;
 		}
-
-		vec4 flixel_texture2D(sampler2D bitmap, vec2 coord)
-		{
-			return openfl_applyBlend(flixel_sampleBitmap(bitmap, coord));
-		}
 	", true)
 	@:glFragmentSource("
 		#pragma header

@@ -8,8 +8,24 @@ import haxe.PosInfos;
  * A class that allows you to create a custom style for `FlxG.log.advanced()`.
  * Also used internally for the pre-defined styles.
  */
+#if cpp
+@:headerCode("
+#ifdef _WIN32
+	#ifdef ERROR
+		#undef ERROR
+	#endif
+#endif
+")
+@:cppFileCode("
+#ifdef _WIN32
+	#ifdef ERROR
+		#undef ERROR
+	#endif
+#endif
+")
+#end
 @:forward
-@:deprecated("LogStyle is deprecated, use FlxLogStyle, instead")
+@:deprecated("LogStyle is deprecated, use FlxG.log.styles, instead")
 abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 {
 	@:deprecated("LogStyle.NORMAL is deprecated, use FlxG.log.styles.NORMAL, instead")
@@ -86,6 +102,15 @@ abstract LogStyle(FlxLogStyle) from FlxLogStyle to FlxLogStyle
 	}
 }
 
+#if cpp
+@:cppFileCode("
+#ifdef _WIN32
+	#ifdef ERROR
+		#undef ERROR
+	#endif
+#endif
+")
+#end
 private class StaticHolder {
 	public static var NORMAL:FlxLogStyle;
 	public static var WARNING:FlxLogStyle;
