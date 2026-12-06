@@ -15,6 +15,8 @@ import openfl.geom.ColorTransform;
 
 typedef DrawData<T> = openfl.Vector<T>;
 
+private inline final INDICES_PER_QUAD = 6;
+
 /**
  * @author Zaphod
  */
@@ -23,88 +25,67 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 	static inline final INDICES_PER_QUAD = 6;
 	static var point:FlxPoint = FlxPoint.get();
 	static var rect:FlxRect = FlxRect.get();
-
-	var alphas:Array<Float>;
-	var colorMultipliers:Array<Float>;
-	var colorOffsets:Array<Float>;
-
+	
+	public var shader:FlxShader;
+		
+	final colorMultipliers = new ColorMultVector();
+	final colorOffsets = new ColorOffsetVector();
+	final alphas = new AlphaVector();
+	
 	public var vertices:DrawData<Float> = new DrawData<Float>();
 	public var indices:DrawData<Int> = new DrawData<Int>();
 	public var uvtData:DrawData<Float> = new DrawData<Float>();
 	
 	@:deprecated("colors is deprecated, use colorMultipliers and colorOffsets")
 	public var colors:DrawData<Int> = new DrawData<Int>();
-
+	
 	public var verticesPosition:Int = 0;
 	public var indicesPosition:Int = 0;
 
 	@:deprecated("colorsPosition is deprecated")
 	public var colorsPosition:Int = 0;
 	
-	var alphasPosition:Int = 0;
-	var colorMultipliersPosition:Int = 0;
-	var colorOffsetsPosition:Int = 0;
-
 	var bounds:FlxRect = FlxRect.get();
-
+	
 	public function new()
 	{
 		super();
 		type = FlxDrawItemType.TRIANGLES;
-		alphas = [];
 	}
-
+	
 	override public function render(camera:FlxCamera):Void
 	{
 		if (numTriangles <= 0)
 			return;
-			
-		vertices.length = verticesPosition;
-		indices.length = indicesPosition;
-		uvtData.length = verticesPosition;
-
-		#if (cpp || hl)
-		alphas.resize(alphasPosition);
-		if (colorMultipliers != null) colorMultipliers.resize(colorMultipliersPosition);
-		if (colorOffsets != null) colorOffsets.resize(colorOffsetsPosition);
-		#else
-		if (alphas.length > alphasPosition) alphas.splice(alphasPosition, alphas.length - alphasPosition);
-		if (colorMultipliers != null && colorMultipliers.length > colorMultipliersPosition) colorMultipliers.splice(colorMultipliersPosition, colorMultipliers.length - colorMultipliersPosition);
-		if (colorOffsets != null && colorOffsets.length > colorOffsetsPosition) colorOffsets.splice(colorOffsetsPosition, colorOffsets.length - colorOffsetsPosition);
-		#end
-
+		
 		#if !flash
 		var shader = shader != null ? shader : graphics.shader;
 		shader.bitmap.input = graphics.bitmap;
 		shader.bitmap.filter = (camera.antialiasing || antialiasing) ? LINEAR : NEAREST;
 		shader.bitmap.blendTarget = blendTarget;
 		shader.bitmap.wrap = REPEAT; // in order to prevent breaking tiling behaviour in classes that use drawTriangles
-		shader.alpha.value = alphas;
-
-		if (colored || hasColorOffsets)
-		{
-			shader.colorMultiplier.value = colorMultipliers;
-			shader.colorOffset.value = colorOffsets;
-		}
-		else
-		{
-			shader.colorMultiplier.value = null;
-			shader.colorOffset.value = null;
-		}
-
+		shader.alpha.value = alphas.toShaderValue();
+		shader.colorMultiplier.value = colored ? colorMultipliers.toShaderValue() : null;
+		shader.colorOffset.value = hasColorOffsets ? colorOffsets.toShaderValue() : null;
+		
+		setParameterValue(shader.hasAlpha, true);
+		setParameterValue(shader.hasColorMults, colored);
+		setParameterValue(shader.hasColorOffsets, hasColorOffsets);
+		
+		// deprecated
 		setParameterValue(shader.hasTransform, true);
 		setParameterValue(shader.hasColorTransform, colored || hasColorOffsets);
-
+		
 		camera.canvas.graphics.overrideBlendMode(blend);
-
+		
 		camera.canvas.graphics.beginShaderFill(shader);
 		#else
 		camera.canvas.graphics.beginBitmapFill(graphics.bitmap, null, true, (camera.antialiasing || antialiasing));
 		#end
-
+		
 		camera.canvas.graphics.drawTriangles(vertices, indices, uvtData, TriangleCulling.NONE);
 		camera.canvas.graphics.endFill();
-
+		
 		#if FLX_DEBUG
 		if (FlxG.debugger.drawDebug)
 		{
@@ -122,9 +103,9 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		super.reset();
 		verticesPosition = 0;
 		indicesPosition = 0;
-		alphasPosition = 0;
-		colorMultipliersPosition = 0;
-		colorOffsetsPosition = 0;
+		alphas.clear();
+		colorMultipliers.clear();
+		colorOffsets.clear();
 	}
 
 	override public function dispose():Void
@@ -135,9 +116,9 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		indices = null;
 		uvtData = null;
 		bounds = null;
-		alphas = null;
-		colorMultipliers = null;
-		colorOffsets = null;
+		alphas.clear();
+		colorMultipliers.clear();
+		colorOffsets.clear();
 	}
 
 	public function addTriangles(vertices:DrawData<Float>, indices:DrawData<Int>, uvtData:DrawData<Float>, ?colors:DrawData<Int>, ?position:FlxPoint,
@@ -202,52 +183,28 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 				this.indices[indicesPosition + i] = indices[i] + prevNumberOfVertices;
 			}
 			
-			final alphaMultiplier = transform != null ? transform.alphaMultiplier : 1.0;
-			var aPos = alphasPosition;
+			alphas.pushMany(indicesLength, transform);
 			
-			for (_ in 0...indicesLength)
-				alphas[aPos++] = alphaMultiplier;
-				
-			alphasPosition = aPos;
-			
-			if (colored || hasColorOffsets)
+			if (colored)
 			{
-				if (colorMultipliers == null) colorMultipliers = [];
-				if (colorOffsets == null) colorOffsets = [];
+				if (colorMultipliers.numIndices < indicesPosition)
+					colorMultipliers.padTo(indicesPosition);
 				
-				var cmPos = colorMultipliersPosition;
-				var coPos = colorOffsetsPosition;
+				if (colors != null && colors.length < indicesLength && colors.length > 0)
+					FlxG.log.warn('Expected a color for each indice pair ($indicesLength), got ${colors.length}');
 				
-				for (_ in 0...indicesLength)
-				{
-					if (transform != null)
-					{
-						colorMultipliers[cmPos++] = transform.redMultiplier;
-						colorMultipliers[cmPos++] = transform.greenMultiplier;
-						colorMultipliers[cmPos++] = transform.blueMultiplier;
-						colorMultipliers[cmPos++] = 1;
-						
-						colorOffsets[coPos++] = transform.redOffset;
-						colorOffsets[coPos++] = transform.greenOffset;
-						colorOffsets[coPos++] = transform.blueOffset;
-						colorOffsets[coPos++] = transform.alphaOffset;
-					}
-					else
-					{
-						colorMultipliers[cmPos++] = 1;
-						colorMultipliers[cmPos++] = 1;
-						colorMultipliers[cmPos++] = 1;
-						colorMultipliers[cmPos++] = 1;
-						
-						colorOffsets[coPos++] = 0;
-						colorOffsets[coPos++] = 0;
-						colorOffsets[coPos++] = 0;
-						colorOffsets[coPos++] = 0;
-					}
-				}
+				if (colors != null && colors.length == indicesLength)
+					colorMultipliers.pushColors(colors, transform);
+				else
+					colorMultipliers.pushMany(indicesLength, transform);
+			}
+			
+			if (hasColorOffsets)
+			{
+				if (colorOffsets.numIndices < indicesPosition)
+					colorOffsets.padTo(indicesPosition);
 				
-				colorMultipliersPosition = cmPos;
-				colorOffsetsPosition = coPos;
+				colorOffsets.pushMany(indicesLength, transform);
 			}
 			
 			verticesPosition += verticesLength;
@@ -331,52 +288,22 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		indices[prevIndicesPos + 4] = prevNumberOfVertices + 2; // BL
 		indices[prevIndicesPos + 5] = prevNumberOfVertices + 3; // BR
 
-		final alphaMultiplier = transform != null ? transform.alphaMultiplier : 1.0;
-		var aPos = alphasPosition;
+		alphas.pushMany(INDICES_PER_QUAD, transform);
 		
-		for (i in 0...INDICES_PER_QUAD)
-			alphas[aPos++] = alphaMultiplier;
-			
-		alphasPosition = aPos;
-			
-		if (colored || hasColorOffsets)
+		if (colored)
 		{
-			if (colorMultipliers == null) colorMultipliers = [];
-			if (colorOffsets == null) colorOffsets = [];
-				
-			var cmPos = colorMultipliersPosition;
-			var coPos = colorOffsetsPosition;
-				
-			for (i in 0...INDICES_PER_QUAD)
-			{
-				if (transform != null)
-				{
-					colorMultipliers[cmPos++] = transform.redMultiplier;
-					colorMultipliers[cmPos++] = transform.greenMultiplier;
-					colorMultipliers[cmPos++] = transform.blueMultiplier;
-					colorMultipliers[cmPos++] = 1;
-					
-					colorOffsets[coPos++] = transform.redOffset;
-					colorOffsets[coPos++] = transform.greenOffset;
-					colorOffsets[coPos++] = transform.blueOffset;
-					colorOffsets[coPos++] = transform.alphaOffset;
-				}
-				else
-				{
-					colorMultipliers[cmPos++] = 1;
-					colorMultipliers[cmPos++] = 1;
-					colorMultipliers[cmPos++] = 1;
-					colorMultipliers[cmPos++] = 1;
-					
-					colorOffsets[coPos++] = 0;
-					colorOffsets[coPos++] = 0;
-					colorOffsets[coPos++] = 0;
-					colorOffsets[coPos++] = 0;
-				}
-			}
+			if (colorMultipliers.numIndices < indicesPosition)
+				colorMultipliers.padTo(indicesPosition);
 			
-			colorMultipliersPosition = cmPos;
-			colorOffsetsPosition = coPos;
+			colorMultipliers.pushMany(INDICES_PER_QUAD, transform);
+		}
+		
+		if (hasColorOffsets)
+		{
+			if (colorOffsets.numIndices < indicesPosition)
+				colorOffsets.padTo(indicesPosition);
+			
+			colorOffsets.pushMany(INDICES_PER_QUAD, transform);
 		}
 
 		verticesPosition += 8;
@@ -391,5 +318,213 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 	override function get_numTriangles():Int
 	{
 		return Std.int(indicesPosition / 3);
+	}
+}
+
+@:forward
+private abstract AlphaVector(Array<Float>)
+{
+	inline public function new ()
+	{
+		this = new Array<Float>();
+	}
+	
+	/** Removes all items */
+	inline public function clear()
+	{
+		this.resize(0);
+	}
+	
+	
+	/**
+	 * Adds the alpha for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, alpha:Float)
+	{
+		for (i in 0...numIndices)
+			this.push(alpha);
+	}
+	
+	
+	/**
+	 * Adds the alpha for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, transform:Null<ColorTransform>)
+	{
+		pushMany(numIndices, transform == null ? 1.0 : transform.alphaMultiplier);
+	}
+	
+	inline public function toShaderValue():Array<Float>
+	{
+		return this;
+	}
+}
+
+@:forward
+private abstract ColorMultVector(Array<Float>)
+{
+	/**
+	 * The number of indice color multipliers in this list
+	 */
+	public var numIndices(get, never):Int;
+	inline function get_numIndices() return Math.round(this.length / 4);
+	
+	inline public function new ()
+	{
+		this = new Array<Float>();
+	}
+	
+	/**
+	 * Adds colors to this list until it has the desired length
+	 */
+	inline public function padTo(newLength:Int)
+	{
+		pushDefaults(newLength - numIndices);
+	}
+	
+	/** Removes all items */
+	inline public function clear()
+	{
+		this.resize(0);
+	}
+	
+	/**
+	 * Adds the color multiplier
+	 */
+	public inline function push(red:Float, green:Float, blue:Float, alpha = 1.0)
+	{
+		this.push(red);
+		this.push(green);
+		this.push(blue);
+		this.push(alpha);
+	}
+	
+	/**
+	 * Adds the color multiplier for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, red:Float, green:Float, blue:Float, alpha = 1.0)
+	{
+		for (i in 0...numIndices)
+			push(red, green, blue, alpha);
+	}
+	
+	/**
+	 * Adds the default color multiplier for the given number of indices
+	 */
+	inline public function pushDefaults(numIndices:Int)
+	{
+		pushMany(numIndices, 1, 1, 1);
+	}
+	
+	/**
+	 * Adds the color multiplier for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, transform:Null<ColorTransform>)
+	{
+		if (transform == null)
+			pushDefaults(numIndices);
+		else
+			pushMany(numIndices, transform.redMultiplier, transform.greenMultiplier, transform.blueMultiplier);
+	}
+	
+	/**
+	 * Adds the given list of color multipliers and applies the transform's multipliers, if not null
+	 */
+	public inline function pushColors(colors:DrawData<Int>, transform:Null<ColorTransform>)
+	{
+		if (transform == null)
+		{
+			for (c in colors)
+			{
+				final color:FlxColor = c;
+				push(color.redFloat, color.greenFloat, color.blueFloat);
+			}
+		}
+		else
+		{
+			for (c in colors)
+			{
+				final color:FlxColor = c;
+				push(transform.redMultiplier * color.redFloat, transform.greenMultiplier * color.greenFloat, transform.blueMultiplier * color.blueFloat);
+			}
+		}
+	}
+	
+	inline public function toShaderValue():Array<Float>
+	{
+		return this;
+	}
+}
+
+@:forward
+private abstract ColorOffsetVector(Array<Float>)
+{
+	/**
+	 * The number of indice color offsets in this list
+	 */
+	public var numIndices(get, never):Int;
+	inline function get_numIndices() return Math.round(this.length / 4);
+	
+	inline public function new ()
+	{
+		this = new Array<Float>();
+	}
+	
+	/**
+	 * Adds colors to this list until it has the desired length
+	 */
+	inline public function padTo(newLength:Int)
+	{
+		pushDefaults(newLength - numIndices);
+	}
+	
+	/** Removes all items */
+	inline public function clear()
+	{
+		this.resize(0);
+	}
+	
+	/**
+	 * Adds the color offset
+	 */
+	public inline function push(red:Float, green:Float, blue:Float, alpha = 1.0)
+	{
+		this.push(red);
+		this.push(green);
+		this.push(blue);
+		this.push(alpha);
+	}
+	
+	/**
+	 * Adds the color offset for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, red:Float, green:Float, blue:Float, alpha:Float)
+	{
+		for (i in 0...numIndices)
+			push(red, green, blue, alpha);
+	}
+	
+	/**
+	 * Adds the default color offset for the given number of indices
+	 */
+	inline public function pushDefaults(numIndices:Int)
+	{
+		pushMany(numIndices, 0, 0, 0, 0);
+	}
+	
+	/**
+	 * Adds the color offset for the given number of indices
+	 */
+	overload public inline extern function pushMany(numIndices:Int, transform:Null<ColorTransform>)
+	{
+		if (transform == null)
+			pushDefaults(numIndices);
+		else
+			pushMany(numIndices, transform.redOffset, transform.greenOffset, transform.blueOffset, transform.alphaOffset);
+	}
+	
+	inline public function toShaderValue():Array<Float>
+	{
+		return this;
 	}
 }
