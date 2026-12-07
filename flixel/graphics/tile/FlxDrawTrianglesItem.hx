@@ -69,10 +69,6 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		shader.colorMultiplier.value = colored ? colorMultipliers.toShaderValue() : null;
 		shader.colorOffset.value = hasColorOffsets ? colorOffsets.toShaderValue() : null;
 		
-		setParameterValue(shader.hasAlpha, true);
-		setParameterValue(shader.hasColorMults, colored);
-		setParameterValue(shader.hasColorOffsets, hasColorOffsets);
-		
 		// deprecated
 		setParameterValue(shader.hasTransform, true);
 		setParameterValue(shader.hasColorTransform, colored || hasColorOffsets);
@@ -218,8 +214,10 @@ class FlxDrawTrianglesItem extends FlxDrawBaseItem<FlxDrawTrianglesItem>
 		cameraBounds.putWeak();
 	}
 
-	inline function setParameterValue(parameter:ShaderParameter<Bool>, value:Bool):Void
+	inline function setParameterValue(parameter:Null<ShaderParameter<Bool>>, value:Bool):Void
 	{
+		if (parameter == null)
+			return;
 		if (parameter.value == null)
 			parameter.value = [];
 		parameter.value[0] = value;

@@ -84,30 +84,26 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 	{
 		if (rects.length == 0)
 			return;
-		
+
 		// TODO: catch this error when the dev actually messes up, not in the draw phase
 		if (shader == null && graphics.isDestroyed)
 			throw 'Attempted to render an invalid FlxDrawItem, did you destroy a cached sprite?';
-		
+
 		final shader = shader != null ? shader : graphics.shader;
 		shader.bitmap.input = graphics.bitmap;
 		shader.bitmap.filter = (camera.antialiasing || antialiasing) ? LINEAR : NEAREST;
 		shader.bitmap.blendTarget = blendTarget;
 		shader.alpha.value = alphas.toShaderValue();
-		
+
 		shader.colorMultiplier.value = colored ? colorMultipliers.toShaderValue() : cast null;
 		shader.colorOffset.value = hasColorOffsets ? colorOffsets.toShaderValue() : cast null;
-		
-		setParameterValue(shader.hasAlpha, true);
-		setParameterValue(shader.hasColorMults, colored);
-		setParameterValue(shader.hasColorOffsets, hasColorOffsets);
-		
+
 		// deprecated
 		setParameterValue(shader.hasTransform, true);
 		setParameterValue(shader.hasColorTransform, colored || hasColorOffsets);
 
 		setParameterValue(shader.premultiplyAlpha, !shader.bitmap.input.readable && shader.bitmap.input.__texture != null && shader.bitmap.input.__texture.__premultiplyAlpha);
-		
+
 		camera.canvas.graphics.overrideBlendMode(blend);
 		camera.canvas.graphics.beginShaderFill(shader);
 		camera.canvas.graphics.drawQuads(rects.toShaderValue(), null, transforms.toShaderValue());
@@ -115,11 +111,14 @@ class FlxDrawQuadsItem extends FlxDrawBaseItem<FlxDrawQuadsItem>
 		super.render(camera);
 	}
 
-	inline function setParameterValue(parameter:ShaderParameter<Bool>, value:Bool):Void
+	inline function setParameterValue(parameter:Null<ShaderParameter<Bool>>, value:Bool):Void
 	{
+		if (parameter == null)
+			return;
+
 		if (parameter.value == null)
 			parameter.value = [];
-		
+
 		parameter.value[0] = value;
 	}
 	#end
